@@ -1,0 +1,44 @@
+{
+  "story_id": "CIB-104",
+  "title": "Dual-Control Wire Payment Release",
+  "actor": "Cash Operations Maker",
+  "acceptance_criteria": [
+    {
+      "id": "REQ-01",
+      "type": "positive",
+      "summary": "Maker submits valid wire under auto-release threshold",
+      "given": "an authenticated Cash Operations Maker on USD-NOSTRO-01",
+      "when": "the maker submits a USD wire of 15000.00 to Northwind Clearing",
+      "then": "the payment status transitions to PENDING_RELEASE"
+    },
+    {
+      "id": "REQ-02",
+      "type": "boundary",
+      "summary": "Reject wire exceeding single-wire limit of 5,000,000",
+      "given": "an authenticated Cash Operations Maker on USD-NOSTRO-01",
+      "when": "the maker submits a USD wire of 6000000.00",
+      "then": "a validation error containing \"single-wire limit\" is returned"
+    },
+    {
+      "id": "REQ-03",
+      "type": "negative",
+      "summary": "Prevent maker from approving their own wire payment",
+      "given": "a PENDING_RELEASE wire created by operator01",
+      "when": "operator01 attempts to release the same wire",
+      "then": "HTTP 403 Forbidden with error \"DUAL_CONTROL_VIOLATION\" is returned"
+    },
+    {
+      "id": "REQ-04",
+      "type": "negative",
+      "summary": "Reject duplicate idempotency key on wire retry",
+      "given": "a previously accepted wire with X-Idempotency-Key \"idem-9001\"",
+      "when": "the client replays POST /api/v1/payments with \"idem-9001\"",
+      "then": "HTTP 409 Conflict is returned without creating a duplicate ledger entry"
+    }
+  ],
+  "parameter_matrix": [
+    { "rail": "FEDWIRE", "currency": "USD", "amount": "15000.00", "expected_status": "201_CREATED" },
+    { "rail": "SEPA", "currency": "EUR", "amount": "0.00", "expected_status": "400_BAD_REQUEST" },
+    { "rail": "CHAPS", "currency": "GBP", "amount": "6000000.00", "expected_status": "422_LIMIT_EXCEEDED" }
+  ]
+}

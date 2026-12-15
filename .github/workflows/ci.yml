@@ -1,0 +1,26 @@
+name: Story to BDD Generator CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit & CLI tests
+        run: python -m unittest discover -s tests -v
+      - name: Generate sample BDD feature and RTM
+        env:
+          PYTHONPATH: src
+        run: python -m story_to_bdd --story sample_data/cash_wire_story.json --out-dir artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-bdd-artifacts
+          path: artifacts/
